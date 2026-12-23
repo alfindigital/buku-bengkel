@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dunia, jasa, barang, tolakTetap } from './bantu.js';
 import { bacaCadangan } from '../js/cadangan.js';
-import { createRepo } from '../js/repo.js';
+import { createRepo, capIsi } from '../js/repo.js';
 import { STORES, SEMUA_STORE } from '../js/skema.js';
 import { jelaskan, GAGAL_SIMPAN, GALAT_LAIN } from '../js/galat.js';
 import { uangServis } from '../js/uang.js';
@@ -64,7 +64,9 @@ test('pembayaran dan komisi dari tab yang basi ditolak', async () => {
   await tolakTetap(w, () => w.bayar(b, 20000, { lihat: 0 }), /baru saja berubah menjadi Rp10\.000/);
   await tolakTetap(w, () => w.upah(m, 1000, { lihat: 26250 }), /Saldo komisi Dedi baru saja berubah menjadi Rp16\.250/);
   const r = (await w.get('servis', b)).baris[0];
+  const v = capIsi(await w.get('servis', b));
   await w.ubahBaris(b, r.id, { harga: '31000' });
+  await tolakTetap(w, () => w.terbit(b, { v }), /sudah diubah atau dihapus/);
   await tolakTetap(w, () => w.repo.jawab(b, r.id, 30000, 'setuju', 'wa'), /baru saja berubah menjadi Rp31\.000/);
   await tolakTetap(w, () => w.repo.simpanBaris({ ...jasa('Rem', 1), servis: b, id: r.id, v: 'basi' }), /sudah diubah atau dihapus/);
 });

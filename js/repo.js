@@ -52,6 +52,7 @@ const garansiDari = (f) => ({ gHari: kosong(f.gHari) ? null : isiBulat(f.gHari, 
 // Tanda bagian servis yang dilihat formulir. Berubah = isian itu bukan lagi untuk keadaan sekarang.
 export const capBaris = (b) => cap(b);
 export const capInfo = (sv) => cap([sv.tgl, sv.km, sv.kmAlasan, sv.kmKet, sv.keluhan, sv.kondisi, sv.janji, sv.catatan]);
+export const capIsi = (sv) => cap([sv.baris, sv.potongan]);
 export const capBerikut = (sv) => cap(sv.berikut);
 const keServis = (id, sub = '') => `#/servis/${id}${sub}`;
 
@@ -480,9 +481,11 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
     }, ambilServis),
 
     // ---------- nota ----------
+    // v: capIsi waktu formulirnya dibuka, supaya total yang dilihat sama dengan yang terbit
     terbitkan: (f) => tulis(async (w, s) => {
       if (s.nota.has(f.id)) return { ...harusSerupa(() => s.nota.get(f.id).servis === f.servis), hasil: f.id };
       const sv = terbuka(s, f.servis);
+      if (f.v !== undefined && f.v !== capIsi(sv)) tolak(BASI);
       const jadi = await terbit(w, s, sv, s.kendaraan.get(sv.kendaraan), namaPemilik(s, sv.pemilik), f);
       await w.put('servis', naik(sv, jadi));
       return { hasil: f.id };

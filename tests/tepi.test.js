@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { dunia, jasa, barang, tolakTetap } from './bantu.js';
 import { isiJumlah, isiRupiah, isiBulat, isiPersen, nilaiJumlah, tulisJumlah } from '../js/angka.js';
 import { rapikanPelat, kunciPelat } from '../js/pelat.js';
-import { tambahBulan, geser, selisih } from '../js/tanggal.js';
+import { geser, selisih } from '../js/tanggal.js';
 import { isiWa } from '../js/repo.js';
 import { uangServis, pakaiPerkiraan, telusur, jawaban } from '../js/uang.js';
 import { laporan, geserBulan, rentangBulan, saldoKomisi } from '../js/rahasia.js';
