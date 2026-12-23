@@ -25,11 +25,11 @@ test('catatan terbesar tiap jenis masih di bawah angka penurun batas berkas', ()
   const awal = (i) => ({ id: `${panjang(P.id - 3)}${100 + i}`, nama: lebar(P.nama), nilai: MAKS_RP });
   const bayar = (i) => ({ id: `${panjang(P.id - 2)}${10 + i}`, at, tgl: T, jenis: 'koreksi', cara: 'transfer', nilai: -MAKS_RP, untuk: I });
   const servis = (n, m) => ({ ...d, kendaraan: I, pemilik: I, tgl: T, km: MAKS.km, kmAlasan: 'spido', kmKet: lebar(P.ket), keadaan: 'selesai', sejak: T, keluhan: lebar(P.teks), kondisi: lebar(P.teks), catatan: lebar(P.teks), janji: T, baris: larik(n, baris), perkiraan: { at, tgl: T, baris: larik(Math.max(1, n), awal) }, potongan: 0, bayar: larik(m, bayar), serah: '', bekas: 'tinggal',
-    berikut: larik(5, (i) => ({ id: `${panjang(P.id - 1)}${i}`, nama: lebar(P.nama), tgl: T, bulan: 60, km: MAKS.km, ingat: T, tutup: T })), ulang: { servis: I, baris: I }, lama: false, cap: '0'.repeat(16) });
+    berikut: larik(5, (i) => ({ id: `${panjang(P.id - 1)}${i}`, nama: lebar(P.nama), tgl: T, bulan: 60, km: MAKS.km, ingat: T, tutup: T })), ulang: { servis: I, baris: I }, lama: false, ditanya: true, cap: '0'.repeat(16) });
   const komisi = { baris: I, montir: I, persen: 100000, dasar: MAKS_RP, nilai: MAKS_RP };
   const nota = (n) => ({ ...d, nomor: MAKS.nomor, no: lebar(P.awalan + 3), servis: I, kendaraan: I, pemilik: I, tgl: T, batal: T, alasan: lebar(P.alasan), jasa: 6e10, suku: 0, potongan: 0, total: 6e10, beli: 6e10, tanpaBeli: 6e10, nTanpaBeli: 60, nBaris: 1, komisi: larik(n, () => komisi) });
   const satuNota = { j: 'jasa', nama: lebar(P.nama), jml: 1000, satuan: lebar(P.satuan), harga: MAKS_RP, potongan: 0, bawa: false, gHari: MAKS.hari, gKm: MAKS.garansiKm, montir: larik(5, () => lebar(P.orang)) };
-  const beda = { nama: lebar(P.nama), awal: 6e10, kini: 6e10, ket: panjang(40) };
+  const beda = { nama: lebar(P.nama), awal: 6e10, kini: 6e10, ket: `belum dijawab pelanggan, semula ${lebar(P.nama)}` };
   const isi = (n) => ({ id: I, isi: { bengkel: { nama: lebar(P.nama), alamat: lebar(P.alamat), telepon: lebar(30) }, no: lebar(P.awalan + 3), tgl: T, tglServis: T, pelat: lebar(P.pelat), kendaraan: lebar(P.sebutan + P.merek + 20), km: MAKS.km, pemilik: lebar(P.orang), baris: larik(n, () => satuNota), jasa: n * MAKS_RP, suku: 0, potongan: 0, total: n * MAKS_RP, dibayar: 6e10, serah: T, bekas: 'tinggal',
     berikut: larik(5, () => ({ nama: lebar(P.nama), tgl: T, km: MAKS.km })), perkiraan: { awal: 6e10, tambahan: 6e10, beda: larik(2 * n, () => beda) } } });
   const contoh = {
@@ -64,7 +64,7 @@ function penuh() {
     const tgl = hari(i), at = jamHari(i);
     const baris = larik(5, (j) => ({ id: `b${i}-${j}`, j: j < 2 ? 'jasa' : 'suku', nama: j < 2 ? `Jasa ${j}` : `Suku cadang ${(i + j) % 2000}`, jml: 1000, satuan: '', harga: 50000, potongan: 0, gHari: j ? null : 7, gKm: null, jawab: 'belum', setuju: null, alasan: '', tutup: '', dari: null, ...(j < 2 ? { montir: [`m${i % 30}`] } : { suku: `x${(i + j) % 2000}`, asal: 'rak', beli: 30000, ambil: 1000 }) }));
     const buka = i >= BATAS.servis - 40;
-    data.servis.push({ id: `s${i}`, v: 1, at, kendaraan: `k${i % BATAS.kendaraan}`, pemilik: `o${i % BATAS.kendaraan}`, tgl, km: null, kmAlasan: '', kmKet: '', keadaan: buka ? 'kerja' : 'serah', sejak: tgl, keluhan: 'Bunyi dari depan', kondisi: '', catatan: '', janji: '', baris, perkiraan: null, potongan: 0, bayar: buka ? [] : [{ id: `y${i}`, at, tgl, jenis: 'masuk', cara: 'tunai', nilai: 250000, untuk: '' }], serah: buka ? '' : tgl, bekas: '', berikut: buka ? [] : [{ id: `r${i}`, nama: 'Ganti oli', tgl: geser(tgl, 60), bulan: 2, km: null, ingat: '', tutup: '' }], ulang: null, lama: false, cap: cap(i) });
+    data.servis.push({ id: `s${i}`, v: 1, at, kendaraan: `k${i % BATAS.kendaraan}`, pemilik: `o${i % BATAS.kendaraan}`, tgl, km: null, kmAlasan: '', kmKet: '', keadaan: buka ? 'kerja' : 'serah', sejak: tgl, keluhan: 'Bunyi dari depan', kondisi: '', catatan: '', janji: '', baris, perkiraan: null, potongan: 0, bayar: buka ? [] : [{ id: `y${i}`, at, tgl, jenis: 'masuk', cara: 'tunai', nilai: 250000, untuk: '' }], serah: buka ? '' : tgl, bekas: '', berikut: buka ? [] : [{ id: `r${i}`, nama: 'Ganti oli', tgl: geser(tgl, 60), bulan: 2, km: null, ingat: '', tutup: '' }], ulang: null, lama: false, ditanya: false, cap: cap(i) });
     for (let j = 2; j < 5; j += 1) data.gerak.push({ id: `g${i}-${j}`, v: 1, at: at + j, suku: `x${(i + j) % 2000}`, jenis: 'pakai', jml: 1000, tgl, servis: `s${i}`, ket: '' });
     if (buka) continue;
     const no = String(i + 1).padStart(4, '0');

@@ -405,7 +405,7 @@ test('saran tertunda bisa ditutup dan diurungkan', async () => {
   const id = await w.titip({ baris: [jasa('CVT', 1000), jasa('Rem', 2000)] });
   const b = (await w.get('servis', id)).baris[1];
   await w.jawab(id, b.id, 'tidak');
-  await w.terbit(id);
+  await w.terbit(id, { tahu: true });
   const k = (await w.get('servis', id)).kendaraan;
   const x = await w.repo.tutupSaran(id, b.id);
   assert.equal(saranTunda(await w.s(), k).length, 0);

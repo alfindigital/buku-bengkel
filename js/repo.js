@@ -3,7 +3,7 @@
 import { tolak, Kembar } from './galat.js';
 import { hariDari, hariBenar, tulisHari, tambahBulan } from './tanggal.js';
 import { isiTeks, isiBaris, samakan, cap, daftarKata } from './teks.js';
-import { kosong, isiRupiah, isiJumlah, isiPersen, isiBulat, tulisBulat, rupiah, MAKS_RP, jumlahkan } from './angka.js';
+import { kosong, isiRupiah, isiJumlah, isiPersen, isiBulat, tulisBulat, rupiah, MAKS_RP, jumlahkan, nilaiJumlah } from './angka.js';
 import { rapikanPelat, kunciPelat } from './pelat.js';
 import { nilaiBaris, kotor, ikut, totalBaris, uangServis, dibayar, belumDijawab, pengaruh } from './uang.js';
 import { ringkasRahasia, saldoKomisi } from './rahasia.js';
@@ -43,9 +43,12 @@ const daftar = (a) => (Array.isArray(a) ? a : []);
 const rpKosong = (x, label) => (kosong(x) ? 0 : isiRupiah(x, label));
 export function isiWa(x) {
   if (kosong(x)) return '';
-  let n = String(x).replace(/[\s().-]/g, '').replace(/^\+/, '');
-  if (n.startsWith('0')) n = `62${n.slice(1)}`; else if (n.startsWith('8')) n = `62${n}`;
-  if (!/^\d{9,15}$/.test(n)) tolak('Nomor WhatsApp harus angka, misalnya 0812 3456 7890.');
+  // "+" atau "00" di depan berarti kode negaranya sudah ditulis, jadi tidak ditambah 62
+  let n = String(x).replace(/[\s().-]/g, '').replace(/^\+?00/, '+');
+  if (n.startsWith('+') && n[1] !== '0') n = n.slice(1);
+  else { n = n.replace(/^\+/, ''); if (n.startsWith('0')) n = `62${n.slice(1)}`; else if (n.startsWith('8')) n = `62${n}`; }
+  n = n.replace(/^620+/, '62');
+  if (!/^\d{9,15}$/.test(n)) tolak('Nomor WhatsApp harus angka, misalnya 0812 3456 7890. Nomor luar negeri ditulis dengan tanda + dan kode negaranya.');
   return n;
 }
 const garansiDari = (f) => ({ gHari: kosong(f.gHari) ? null : isiBulat(f.gHari, 'Garansi (hari)', 1, MAKS.hari), gKm: kosong(f.gKm) ? null : isiBulat(f.gKm, 'Garansi (KM)', 1, MAKS.garansiKm) });
@@ -211,6 +214,7 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
     r.suku = '';
     r.ambil = lama ? lama.ambil : 0;
     r.beli = bawa || kosong(f.beli) ? null : isiRupiah(f.beli, `Harga beli ${nama}`);
+    if (r.beli !== null && nilaiJumlah(r.jml, r.beli) > MAKS_RP) tolak(`Harga beli ${nama} dikali jumlahnya terlalu besar, paling banyak ${rupiah(MAKS_RP)}. Periksa jumlah dan harga belinya.`);
     if (f.suku) r.suku = s.suku.has(f.suku) ? f.suku : tolak(`Suku cadang "${nama}" sudah tidak ada di daftar. Pilih lagi, atau ketik sebagai barang baru.`);
     else if (f.daftar) {
       if ([...s.suku.values(), ...sukuBaru].some((x) => samakan(x.nama) === samakan(nama))) tolak(`"${nama}" sudah ada di daftar suku cadang. Pilih dari daftar, jangan dimasukkan lagi.`);
@@ -302,7 +306,7 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
     baris = (await pindahRak(w, s, sv, baris, (b) => (ikut(b) && b.asal === 'rak' ? Math.max(b.ambil, b.jml) : undefined), 'pakai')).baris;
     const serah = f.serah ? tgl : sv.serah;
     const jadi = {
-      ...sv, baris, lama: false, bekas: pilih(f.bekas ?? '', S.BEKAS, 'Suku cadang lama'), berikut: berikutDari(f.berikut, sv), serah,
+      ...sv, baris, lama: false, ditanya: sv.ditanya || tanya.size > 0, bekas: pilih(f.bekas ?? '', S.BEKAS, 'Suku cadang lama'), berikut: berikutDari(f.berikut, sv), serah,
       keadaan: serah ? 'serah' : 'selesai', sejak: serah && !sv.serah ? serah : !serah && sv.keadaan !== 'selesai' ? tgl : sv.sejak,
     };
     const namaMontir = new Map(p.montirTampil ? baris.filter((b) => b.montir?.length).map((b) => [b.id, b.montir.map((m) => s.montir.get(m).nama)]) : []);
@@ -361,7 +365,7 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       const baris = l.map((x) => barisDari(s, x, null, sukuBaru));
       let sv = {
         id: f.id, v: 1, at, kendaraan: k.id, pemilik: k.pemilik, ...info, keadaan: cara === 'riwayat' ? 'serah' : 'antre', sejak: cara === 'riwayat' ? info.tgl : hariIni(), baris, perkiraan: null, potongan: rpKosong(f.potonganNota, 'Potongan nota'), bayar: [],
-        serah: cara === 'riwayat' ? info.tgl : '', bekas: '', berikut: [], ulang: null, lama: cara === 'riwayat', cap: tanda,
+        serah: cara === 'riwayat' ? info.tgl : '', bekas: '', berikut: [], ulang: null, lama: cara === 'riwayat', ditanya: false, cap: tanda,
       };
       if (f.ulang) {
         const asal = s.servis.get(f.ulang.servis);
@@ -406,7 +410,7 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
         if (tgl < sv.tgl) tolak(`Tanggal diserahkan sebelum tanggal servisnya (${tulisHari(sv.tgl)}).`);
         return { ...sv, keadaan: k, serah: tgl, sejak: tgl };
       }
-      return k === sv.keadaan ? sv : { ...sv, keadaan: k, serah: '', lama: false, sejak: hariIni(), potongan: k === 'batal' ? 0 : sv.potongan };
+      return k === sv.keadaan ? sv : { ...sv, keadaan: k, serah: '', lama: false, sejak: hariIni(), ditanya: sv.ditanya || k === 'tunggu' };
     }, ambilServis),
     hapusServis: (id, v) => tulis(async (w, s) => {
       const sv = versi(s.servis.get(id), v);
@@ -446,7 +450,7 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       const b = sv.baris.find((x) => x.id === baris) || tolak(BASI);
       if (nilaiBaris(b) !== lihat) tolak(`Nilai ${b.nama} baru saja berubah menjadi ${rupiah(nilaiBaris(b))} (mungkin di tab lain), jadi jawabannya belum dicatat. Muat data terbaru, lalu ulangi.`);
       const x = jawaban === 'setuju' ? setujuKini(b, pilih(lewat, S.LEWAT, 'Lewat apa')) : jawaban === 'tidak' ? { jawab: 'tidak', tutup: '' } : { jawab: 'belum', setuju: null };
-      return { ...sv, baris: sv.baris.map((y) => (y.id === baris ? { ...y, ...x } : y)) };
+      return { ...sv, ditanya: true, baris: sv.baris.map((y) => (y.id === baris ? { ...y, ...x } : y)) };
     }),
     buatPerkiraan: (id) => ubahServis(id, (sv) => {
       const l = sv.baris.filter(ikut);
@@ -549,9 +553,11 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       const baru = await pemilikDari(w, s, f, f.baru);
       if (baru === k.pemilik) tolak('Pemiliknya masih orang yang sama.');
       if (k.pemilikLama.length >= MAKS.gantian) tolak(`Pemilik paling banyak diganti ${MAKS.gantian} kali.`);
-      await w.put('kendaraan', naik(k, { pemilik: baru, pemilikLama: k.pemilik ? [...k.pemilikLama, { pemilik: k.pemilik, tgl: hariIni() }] : k.pemilikLama }));
-      // servis yang belum bernota mengikuti pemilik baru; yang sudah bernota tetap atas nama lama
-      for (const sv of servisKendaraan(s, k.id)) if (!notaAktif(s, sv.id) && !['serah', 'batal'].includes(sv.keadaan)) await w.put('servis', naik(sv, { pemilik: baru }));
+      // tanpa pelat, sebutannya ikut tertulis di nota dan pesan, jadi ditanyakan lagi waktu pemiliknya berganti
+      const sebutan = k.pelat || f.sebutan === undefined ? k.sebutan : isiTeks(f.sebutan, P.sebutan, 'Nama sebutan', true);
+      await w.put('kendaraan', naik(k, { sebutan, pemilik: baru, pemilikLama: k.pemilik ? [...k.pemilikLama, { pemilik: k.pemilik, tgl: hariIni() }] : k.pemilikLama }));
+      // servis yang belum pernah bernota mengikuti pemilik baru. Yang pernah bernota tetap atas nama lama, juga kalau notanya dibatalkan untuk diganti
+      for (const sv of servisKendaraan(s, k.id)) if (!indeks(s).nota.has(sv.id) && !['serah', 'batal'].includes(sv.keadaan)) await w.put('servis', naik(sv, { pemilik: baru }));
       return { hasil: k.id };
     }),
     simpanPemilik: (f) => tulis((w, s) => simpan(w, s, 'pemilik', f, (lama) => {
@@ -573,7 +579,15 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       const k = versi(s.kendaraan.get(id), v);
       if (servisKendaraan(s, id).length) tolak('Kendaraan ini punya riwayat servis, jadi tidak dihapus.');
       await w.del('kendaraan', id);
-      return { hasil: { jenis: 'kendaraan', zaman: zaman(s), r: k } };
+      // nama dan nomor yang tidak lagi terpakai di mana pun ikut dihapus, supaya tidak tertinggal tanpa bisa dilihat
+      const pemilik = [];
+      for (const i of new Set([k.pemilik, ...k.pemilikLama.map((x) => x.pemilik)])) {
+        const p = s.pemilik.get(i);
+        if (!p || [...s.kendaraan.values()].some((x) => x.id !== id && (x.pemilik === i || x.pemilikLama.some((y) => y.pemilik === i))) || [...s.servis.values(), ...s.nota.values()].some((x) => x.pemilik === i)) continue;
+        pemilik.push(p);
+        await w.del('pemilik', i);
+      }
+      return { hasil: { jenis: 'kendaraan', zaman: zaman(s), r: k, pemilik } };
     }),
 
     // ---------- pengingat dan saran ----------
@@ -702,6 +716,7 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       if (store === 'upah' && !s.montir.has(r.montir)) tolak('Montirnya sudah dihapus. Tekan Tutup.');
       await w.put(store, r);
       for (const g of x.gerak || []) await w.put('gerak', g);
+      for (const p of x.pemilik || []) if (!s.pemilik.has(p.id)) await w.put('pemilik', p);
       return {};
     }),
 

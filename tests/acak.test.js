@@ -148,8 +148,8 @@ test('halaman Servis: tiap servis di tempat yang benar dan urut, dibandingkan de
       const keadaan = satu(['antre', 'kerja', 'tunggu', 'suku', 'selesai', 'serah', 'batal']);
       const harga = n(0, 3) * 1000;
       const jawab = satu(['belum', 'setuju', 'tidak']);
-      const baris = [{ id: 'a', j: 'jasa', nama: 'x', jml: 1000, harga, potongan: 0, jawab, setuju: jawab === 'setuju' ? { nilai: n(0, 3) * 1000 } : null }];
-      const sv = { id: `s${i}`, at: n(1, 9), tgl: geser(-n(0, 5)), sejak: geser(-n(0, 5)), janji: r() < 0.5 ? geser(n(-3, 3)) : '', keadaan, baris, perkiraan: r() < 0.4 ? {} : null, potongan: 0, bayar: r() < 0.4 ? [{ jenis: 'masuk', nilai: n(1, 3) * 1000 }] : [], lama: false };
+      const baris = [{ id: 'a', j: 'jasa', nama: 'x', jml: 1000, harga, potongan: 0, jawab, setuju: jawab === 'setuju' ? { nama: satu(['x', 'X ', 'x', 'lain']), nilai: n(0, 3) * 1000 } : null }];
+      const sv = { id: `s${i}`, at: n(1, 9), tgl: geser(-n(0, 5)), sejak: geser(-n(0, 5)), janji: r() < 0.5 ? geser(n(-3, 3)) : '', keadaan, baris, perkiraan: r() < 0.4 ? {} : null, ditanya: jawab === 'setuju' || r() < 0.3, potongan: 0, bayar: r() < 0.4 ? [{ jenis: 'masuk', nilai: n(1, 3) * 1000 }] : [], lama: false };
       s.servis.set(sv.id, sv);
       if (keadaan !== 'batal' && r() < 0.4) s.nota.set(`n${i}`, { id: `n${i}`, servis: sv.id, nomor: i, batal: '' });
     }
@@ -157,7 +157,7 @@ test('halaman Servis: tiap servis di tempat yang benar dan urut, dibandingkan de
     const peringkat = (sv) => {
       const u = luguUang(sv), jalan = !['selesai', 'serah', 'batal'].includes(sv.keadaan), nota = punyaNota(sv.id), b = sv.baris[0];
       if (jalan && sv.janji && sv.janji < hari) return 1;
-      const tanya = (sv.perkiraan || b.setuju) && luguNilai(b) > 0 && (b.jawab === 'belum' || (b.jawab === 'setuju' && luguNilai(b) > b.setuju.nilai));
+      const tanya = (sv.perkiraan || sv.ditanya) && luguNilai(b) > 0 && (b.jawab === 'belum' || (b.jawab === 'setuju' && (luguNilai(b) > b.setuju.nilai || b.setuju.nama === 'lain')));
       if (jalan && ((tanya && !nota) || sv.keadaan === 'tunggu')) return 2;
       if (sv.keadaan === 'selesai') return 3;
       if (sv.keadaan === 'batal') return u.dibayar > 0 ? 4 : 0;

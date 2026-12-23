@@ -8,7 +8,7 @@ import { capBaris, capInfo, capBerikut, capIsi } from './repo.js';
 import { KEADAAN, LEWAT, ASAL, CARA, BEKAS, PANJANG as P, setelan } from './skema.js';
 import { halamanServis, alasanTindakan } from './antrean.js';
 import { cariKendaraan, servisKendaraan, notaAktif, indeks, namaKendaraan, rincianKendaraan, saranTunda, garansiServis } from './riwayat.js';
-import { nilaiBaris, jawaban, ikut, perluTanya, totalServis, totalKalauSetuju, uangServis, belumDijawab, pakaiPerkiraan, telusur, dibayar } from './uang.js';
+import { nilaiBaris, jawaban, ikut, perluTanya, totalServis, totalKalauSetuju, uangServis, belumDijawab, pakaiPerkiraan, telusur, dibayar, dulunya } from './uang.js';
 import { untukPelanggan, teksTanya, tautanWa } from './dokumen.js';
 import { kunciPelat, rapikanPelat } from './pelat.js';
 import { rupiah, tulisBulat, tulisJumlah, isianRupiah, jumlahkan } from './angka.js';
@@ -94,7 +94,7 @@ function satuBaris(s, sv, b, { terkunci, pakai, garansi, nota }) {
     h('div', { class: 'isi-kepala' }, h('b', {}, b.nama), h('span', { class: 'angka' }, rupiah(nilaiBaris(b)))), h('small', {}, ketBaris(s, b)),
     b.alasan ? h('small', {}, `Alasan: ${b.alasan}`) : null,
     pakai || b.jawab === 'tidak' ? h('p', { class: `jawab jawab--${k}` }, h('b', {}, nilaiBaris(b) === 0 && k === 'belum' ? 'Tanpa biaya, tidak perlu ditanya' : JAWAB[k]), k === 'setuju' ? ` ${rupiah(b.setuju.nilai)}, ${tulisHari(b.setuju.tgl)}, ${lewatApa[b.setuju.lewat]}` : '',
-      k === 'belum' && b.setuju ? `, sebelumnya disetujui ${rupiah(b.setuju.nilai)} (${tulisHari(b.setuju.tgl)})` : '') : null,
+      k === 'belum' && b.setuju ? `, ${dulunya(b)} (${tulisHari(b.setuju.tgl)})` : '') : null,
     g ? h('small', {}, `Garansi ${g.syarat}: ${g.teks}`) : null,
     stok && b.ambil > 0 ? h('small', {}, `Sudah diambil dari rak: ${tulisJumlah(b.ambil)}`) : null,
     sisaRak > 0 && b.asal === 'rak' ? h('div', { class: 'awas' }, h('p', {}, `${tulisJumlah(sisaRak)} sudah diambil tetapi tidak dipakai.`), button('Kembalikan ke rak', () => aksi(() => app.repo.kembaliRak(sv.id, b.id), `${b.nama} kembali ke rak.`), 'btn--small', { id: `balik-${b.id}` })) : null,
@@ -113,13 +113,16 @@ const JENIS_BAYAR = { masuk: 'Diterima', kembali: 'Dikembalikan ke pelanggan', k
 function kotakUang(s, sv, nota) {
   const t = totalServis(sv), u = uangServis(sv);
   if (sv.lama) return [daftarBaris([['Total', rupiah(t.total)]]), hint('Dicatat sebagai riwayat tanpa nota. Pembayarannya tidak dicatat dan tidak masuk laporan.')];
+  // uang muka diterima sebelum isinya dicatat: belum ada yang bisa dihitung sisa atau kembaliannya
+  const muka = sv.keadaan !== 'batal' && !sv.baris.length && u.dibayar > 0;
   const dibetulkan = new Set(sv.bayar.map((x) => x.untuk));
   const betulkan = (x) => konfirmasi('Betulkan catatan ini?', `${JENIS_BAYAR[x.jenis]} ${rupiah(x.nilai)}, ${tulisHari(x.tgl)}. Kalau dicatat hari ini, catatannya dihapus. Kalau sudah lewat hari, dibuat catatan pembetulan bertanggal hari ini, supaya laporan hari lama tetap.`, 'Salah catat', () => hapusBerurung(() => app.repo.betulkanBayar(sv.id, x.id), 'Catatan pembayaran dihapus.'), 'Pembayaran dibetulkan.');
   return [
-    daftarBaris([...(t.jasa && t.suku ? [['Jasa', rupiah(t.jasa)], ['Suku cadang', rupiah(t.suku)]] : []), ...(sv.potongan ? [['Potongan nota', `-${rupiah(sv.potongan)}`]] : []), ['Total', rupiah(t.total)]]),
-    daftarBaris([['Sudah dibayar', rupiah(u.dibayar)], u.kembalikan ? [sv.keadaan === 'batal' ? 'Belum dikembalikan' : 'Kembalikan', rupiah(u.kembalikan)] : ['Sisa', rupiah(u.sisa)]]),
-    actions(sv.keadaan !== 'batal' && (u.sisa || !nota) ? link('Terima uang', `#/servis/${sv.id}/bayar`, nota && u.sisa ? 'btn--primary' : '', { id: 'terima' }) : null, u.kembalikan ? link('Catat uang dikembalikan', `#/servis/${sv.id}/kembali`, 'btn--primary', { id: 'kembalikan' }) : null,
+    daftarBaris([...(t.jasa && t.suku ? [['Jasa', rupiah(t.jasa)], ['Suku cadang', rupiah(t.suku)]] : []), ...(t.potongan ? [['Potongan nota', `-${rupiah(t.potongan)}`]] : []), ['Total', rupiah(t.total)]]),
+    muka ? daftarBaris([['Uang muka', rupiah(u.dibayar)]]) : daftarBaris([['Sudah dibayar', rupiah(u.dibayar)], u.kembalikan ? [sv.keadaan === 'batal' ? 'Belum dikembalikan' : 'Kembalikan', rupiah(u.kembalikan)] : ['Sisa', rupiah(u.sisa)]]),
+    actions(sv.keadaan !== 'batal' && (u.sisa || !nota) ? link('Terima uang', `#/servis/${sv.id}/bayar`, nota && u.sisa ? 'btn--primary' : '', { id: 'terima' }) : null, u.kembalikan && !muka ? link('Catat uang dikembalikan', `#/servis/${sv.id}/kembali`, 'btn--primary', { id: 'kembalikan' }) : null,
       nota || sv.keadaan === 'batal' ? null : link('Potongan nota', `#/servis/${sv.id}/potongan`, '', { id: 'ke-potongan' })),
+    muka ? hint('Isi jasa atau suku cadangnya, baru sisanya bisa dihitung. Kalau servisnya tidak jadi, ganti keadaannya menjadi "Batal" untuk mencatat pengembaliannya.') : null,
     sv.bayar.length ? h('ul', { class: 'daftar' }, sv.bayar.map((x) => h('li', { class: 'baris-aksi' }, h('div', {}, h('b', {}, `${x.jenis === 'koreksi' && x.nilai < 0 ? '-' : ''}${rupiah(Math.abs(x.nilai))}`), h('small', {}, `${JENIS_BAYAR[x.jenis]}, ${CARA[x.cara]}, ${tulisHari(x.tgl)}${dibetulkan.has(x.id) ? ', sudah dibetulkan' : ''}`)),
       x.jenis === 'koreksi' || dibetulkan.has(x.id) ? null : button('Salah catat', () => betulkan(x), 'btn--small', { id: `salah-${x.id}`, 'aria-label': `Salah catat ${rupiah(x.nilai)}` })))) : null];
 }
@@ -186,7 +189,7 @@ export function viewUbahServis(s, id, sub, a = '', b = '') {
       simpan: (f) => app.repo.simpanInfo({ ...f, servis: id }) });
   }
   if (sub === 'keadaan') {
-    return isianServis(sv, k, 'Ganti keadaan', { sub, rec: { v: sv.keadaan }, awal: () => ({ keadaan: sv.keadaan, tgl: sv.serah || D }), kabar: 'Keadaan diganti.',
+    return isianServis(sv, k, 'Ganti keadaan', { sub, rec: { v: sv.keadaan }, tglKini: sv.serah ? '' : 'tgl', awal: () => ({ keadaan: sv.keadaan, tgl: sv.serah || D }), kabar: 'Keadaan diganti.',
       bangun: (d, gambar) => [radio('keadaan', 'Keadaan sekarang', d, 'keadaan', Object.entries(KEADAAN), () => gambar()), d.keadaan === 'serah' ? tgl('Tanggal diserahkan', 'tgl', d, 'tgl', null, 'Garansi dihitung dari tanggal ini.', { max: D }) : null,
         d.keadaan === 'batal' ? note(dibayar(sv) > 0 ? `Uang yang sudah masuk ${rupiah(dibayar(sv))} akan tampil sebagai "belum dikembalikan" sampai dicatat kembali.` : 'Servisnya tetap tersimpan di riwayat dan tidak ditagih.') : null],
       simpan: (f) => app.repo.simpanKeadaan({ servis: id, keadaan: f.keadaan, tgl: f.tgl, lihat: f.v }) });
@@ -198,7 +201,7 @@ export function viewUbahServis(s, id, sub, a = '', b = '') {
     const j = lama?.j || saran?.j || a;
     return isianServis(sv, k, `${lama ? 'Ubah' : 'Tambah'} ${j === 'jasa' ? 'jasa' : 'suku cadang'}`, { sub: `${sub}-${a}${b}`, rec: lama ? { id: lama.id, v: capBaris(lama) } : null, kabar: `${j === 'jasa' ? 'Jasa' : 'Suku cadang'} tersimpan.`,
       awal: () => { const { id: _, ...x } = lama ? { ...barisAwal(s, j), ...isianBaris(lama) } : saran ? dariSaran(s, s.servis.get(a), saran) : barisAwal(s, j); return x; },
-      bangun: (d, gambar) => [lama?.setuju ? note(`Disetujui ${rupiah(lama.setuju.nilai)} pada ${tulisHari(lama.setuju.tgl)}. Kalau nilainya naik di atas itu, pelanggan perlu ditanya lagi.`) : null, kotakBaris(s, d, 'b', gambar, { alasan: true }), daftarNama(s)],
+      bangun: (d, gambar) => [lama?.setuju ? note(`Yang disetujui ${tulisHari(lama.setuju.tgl)}: ${lama.setuju.nama}, ${rupiah(lama.setuju.nilai)}. Kalau namanya diganti atau nilainya naik di atas itu, pelanggan perlu ditanya lagi.`) : null, kotakBaris(s, d, 'b', gambar, { alasan: true }), daftarNama(s)],
       simpan: (f) => app.repo.simpanBaris({ ...f, servis: id }) });
   }
   if (sub === 'potongan') {
@@ -216,22 +219,22 @@ export function viewUbahServis(s, id, sub, a = '', b = '') {
 function isianBayar(sv, k, nota, sub, D) {
   const u = uangServis(sv), balik = sub === 'kembali';
   const n = balik ? u.kembalikan : u.sisa;
-  return isianServis(sv, k, balik ? 'Uang dikembalikan' : 'Terima uang', { sub, rec: { v: dibayar(sv) }, lanjut: true, kabar: balik ? 'Pengembalian dicatat.' : 'Pembayaran dicatat.',
+  return isianServis(sv, k, balik ? 'Uang dikembalikan' : 'Terima uang', { sub, rec: { v: dibayar(sv) }, lanjut: true, tglKini: 'tgl', kabar: balik ? 'Pengembalian dicatat.' : 'Pembayaran dicatat.',
     awal: () => ({ nilai: '', cara: '', tgl: D }),
     bangun: (d, gambar) => [daftarBaris([['Total', rupiah(u.total)], ['Sudah dibayar', rupiah(u.dibayar)], [balik ? 'Perlu dikembalikan' : 'Sisa', rupiah(n)]]), uang('Jumlah uang (Rp)', 'nilai', d, 'nilai'), n ? actions(button(`Isi ${rupiah(n)}`, () => { d.nilai = isianRupiah(n); gambar('nilai'); }, 'btn--small', { id: 'isi-penuh' })) : null,
-      radio('cara', 'Cara', d, 'cara', Object.entries(CARA)), tgl('Tanggal', 'tgl', d, 'tgl', null, null, { max: D }), hint('Aplikasi tidak mengecek QRIS atau transfer. Pastikan sendiri uangnya sampai.'), nota || balik ? null : hint('Belum bernota, jadi dicatat sebagai uang muka.')],
+      radio('cara', 'Cara', d, 'cara', Object.entries(CARA)), tgl('Tanggal', 'tgl', d, 'tgl', null, 'Kalau diisi hari sebelumnya, laporan hari itu ikut berubah.', { max: D }), hint('Aplikasi tidak mengecek QRIS atau transfer. Pastikan sendiri uangnya sampai.'), nota || balik ? null : hint('Belum bernota, jadi dicatat sebagai uang muka.')],
     simpan: (f) => app.repo.bayar({ id: f.id, servis: sv.id, jenis: balik ? 'kembali' : 'masuk', nilai: f.nilai, cara: f.cara, tgl: f.tgl, lihat: f.v }) });
 }
 function isianNota(s, sv, k, nota, D) {
   if (nota) return [judul('Notanya sudah terbit'), h('p', {}, `Servis ini sudah punya nota ${nota.no}.`), actions(link('Buka nota', `#/nota/${nota.id}`, 'btn--primary'))];
   const belum = belumDijawab(sv), t = totalServis(sv), u = uangServis(sv);
-  return isianServis(sv, k, 'Terbitkan nota', { sub: 'nota', rec: { v: capIsi(sv) }, label: 'Terbitkan nota', kabar: 'Nota terbit.', pulang: (x) => `#/nota/${x}`,
+  return isianServis(sv, k, 'Terbitkan nota', { sub: 'nota', rec: { v: capIsi(sv) }, tglKini: 'tgl', label: 'Terbitkan nota', kabar: 'Nota terbit.', pulang: (x) => `#/nota/${x}`,
     awal: () => ({ tgl: D, tahu: false, serah: false, bekas: '', berikut: isianBerikut(sv.berikut) }),
     bangun: (d, gambar) => {
       const x = { berikut: d.berikut, km: isianRupiah(sv.km) };
       return [h('p', { class: 'baris-total' }, 'Total ', h('b', { class: 'angka-besar' }, rupiah(t.total))), u.kembalikan ? perhatian(`Uang muka lebih besar dari total: kembalikan ${rupiah(u.kembalikan)}.`) : u.dibayar ? hint(`Sudah dibayar ${rupiah(u.dibayar)}, sisa ${rupiah(u.sisa)}.`) : null,
         belum.length ? h('div', { class: 'awas' }, h('p', {}, 'Belum dijawab pelanggan:'), h('ul', {}, belum.map((b) => h('li', {}, `${b.nama}, ${rupiah(nilaiBaris(b))}`))), centang('tahu', 'Pelanggan sudah tahu dan setuju', d, 'tahu'), actions(link('Tanya pelanggan dulu', `#/servis/${sv.id}/tanya`, 'btn--small'))) : null,
-        tgl('Tanggal nota', 'tgl', d, 'tgl', null, null, { max: D }), sv.serah ? null : centang('serah', 'Kendaraannya sekalian diserahkan', d, 'serah'), pilihan('Suku cadang lama', 'bekas', d, 'bekas', Object.entries(BEKAS)),
+        tgl('Tanggal nota', 'tgl', d, 'tgl', null, 'Kalau diisi hari sebelumnya, laporan hari itu ikut berubah.', { max: D }), sv.serah ? null : centang('serah', 'Kendaraannya sekalian diserahkan', d, 'serah'), pilihan('Suku cadang lama', 'bekas', d, 'bekas', Object.entries(BEKAS)),
         h('details', { id: 'd-ingat', open: d.berikut.length > 0 }, h('summary', {}, 'Servis berikutnya (opsional)'), hint(`Bulan dihitung dari tanggal servis, ${tulisHari(sv.tgl)}.`), daftarBerikut(s, x, gambar)), daftarNama(s), hint('Sesudah terbit, isinya terkunci. Kalau salah, notanya dibatalkan dan dibuat nota baru.')];
     },
     simpan: (f) => app.repo.terbitkan({ ...f, servis: sv.id }) });

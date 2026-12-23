@@ -40,7 +40,7 @@ export function viewBayarKomisi(s, id) {
   const m = s.montir.get(id);
   if (!m) return tidakAda('Montir', '#/montir');
   const { saldo, belumLunas } = saldoKomisi(s).get(id), D = app.repo.hariIni();
-  return halamanIsian({ kunci: `upah-${id}`, judul: `Bayar komisi ${m.nama}`, rec: { v: saldo }, lanjut: true, asal: `#/montir/${id}`, pulang: () => `#/montir/${id}`, kabar: 'Pembayaran komisi dicatat.', awal: () => ({ nilai: '', cara: '', tgl: D, ket: '', lebih: false }),
+  return halamanIsian({ kunci: `upah-${id}`, judul: `Bayar komisi ${m.nama}`, rec: { v: saldo }, lanjut: true, tglKini: 'tgl', asal: `#/montir/${id}`, pulang: () => `#/montir/${id}`, kabar: 'Pembayaran komisi dicatat.', awal: () => ({ nilai: '', cara: '', tgl: D, ket: '', lebih: false }),
     bangun: (d, gambar) => [note(`Saldo sekarang ${rupiah(saldo)}.${belumLunas ? ` ${rupiah(belumLunas)} di antaranya dari nota yang belum lunas.` : ''}`), berdampingan(uang('Dibayar (Rp)', 'nilai', d, 'nilai'), tgl('Tanggal', 'tgl', d, 'tgl', null, null, { max: D })), saldo > 0 ? actions(button(`Isi ${rupiah(saldo)}`, () => { d.nilai = isianRupiah(saldo); gambar('nilai'); }, 'btn--small', { id: 'isi-penuh' })) : null,
       radio('cara', 'Cara', d, 'cara', Object.entries(CARA)), isian('Keterangan (opsional)', 'ket', d, 'ket', { maxlength: P.ket }), centang('lebih', 'Sengaja bayar lebih dulu dari saldonya', d, 'lebih')],
     simpan: ({ v, ...f }) => app.repo.bayarKomisi({ ...f, montir: id, lihat: v }) });

@@ -27,7 +27,7 @@ export function viewBaru(s, asal = '', a = '', b = '') {
     barisUlang = barisAwal(s, x.j, { nama: x.nama, harga: '0', gHari: '', gKm: '', ...(x.j === 'suku' ? { jml: '1', satuan: x.satuan, suku: s.suku.has(x.suku) ? x.suku : '', beli: isianRupiah(x.beli) } : {}) });
   }
   return halamanIsian({
-    kunci: `baru-${[asal, a, b].filter(Boolean).join('-') || 'kosong'}`, judul: ulang ? 'Kembali karena keluhan yang sama' : 'Servis baru', rec: null, asal: ulang ? `#/servis/${a}` : awalK ? `#/kendaraan/${awalK}` : '#/', kabar: 'Servis tersimpan.', label: (d) => ({ cepat: 'Simpan dan terbitkan nota', titip: 'Simpan, masuk daftar servis', riwayat: 'Simpan ke riwayat' })[d.cara],
+    kunci: `baru-${[asal, a, b].filter(Boolean).join('-') || 'kosong'}`, judul: ulang ? 'Kembali karena keluhan yang sama' : 'Servis baru', rec: null, tglKini: 'tgl', asal: ulang ? `#/servis/${a}` : awalK ? `#/kendaraan/${awalK}` : '#/', kabar: 'Servis tersimpan.', label: (d) => ({ cepat: 'Simpan dan terbitkan nota', titip: 'Simpan, masuk daftar servis', riwayat: 'Simpan ke riwayat' })[d.cara],
     awal: () => ({ cara: ulang ? 'titip' : 'cepat', kendaraan: awalK, pelat: asal === 'p' ? a.toUpperCase() : '', sebutan: '', jenis: 'motor', merek: '', tahun: '', catatanKendaraan: '', nama: '', wa: '', jangan: false, tgl: D, km: '', kmAlasan: '', kmKet: '', keluhan: '', kondisi: '', janji: '', catatan: '',
       baris: barisUlang ? [barisUlang] : [], potonganNota: '', bayar: '', caraBayar: '', serah: 'ya', bekas: '', berikut: [], ulang }),
     bangun: (d, gambar) => {
@@ -59,7 +59,7 @@ export function viewBaru(s, asal = '', a = '', b = '') {
       hitung();
       return kotak;
     },
-    simpan: ({ v, ...f }) => app.repo.baru({ ...f, serah: f.cara === 'cepat' ? f.serah : '', berikut: f.cara === 'titip' ? [] : f.berikut, janji: f.cara === 'titip' ? f.janji : '' }),
+    simpan: ({ v, ...f }) => app.repo.baru({ ...f, bayar: f.cara === 'riwayat' ? '' : f.bayar, serah: f.cara === 'cepat' ? f.serah : '', berikut: f.cara === 'titip' ? [] : f.berikut, janji: f.cara === 'titip' ? f.janji : '' }),
     pulang: (x) => (x.nota ? `#/nota/${x.nota}` : `#/servis/${x.servis}`),
   });
 }

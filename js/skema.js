@@ -20,7 +20,7 @@ export const PANJANG = { nama: 60, orang: 60, wa: 15, pelat: 15, sebutan: 40, me
 // Batas berkas pulihkan diturunkan dari catatan terbesar tiap jenis, dalam byte. Diukur di tests/penuh.test.js.
 export const BYTE_TERBESAR = { setelan: 1200, pemilik: 450, kendaraan: 6000, montir: 420, suku: 560, servis: 7200, nota: 1150, gerak: 620, upah: 520, isiNota: 3700 };
 // baris: termasuk barisnya di perkiraan awal. barisNota: termasuk nama montir dan dua beda dari perkiraan.
-export const BYTE_BARIS = { baris: 2100, barisNota: 2400, komisi: 205, bayar: 260 };
+export const BYTE_BARIS = { baris: 2100, barisNota: 2900, komisi: 205, bayar: 260 };
 export const MAKS_BERKAS = Math.ceil((STORES.reduce((a, s) => a + BATAS[s] * BYTE_TERBESAR[s], 0) + BATAS.nota * BYTE_TERBESAR.isiNota
   + MAKS.baris * BYTE_BARIS.baris + MAKS.barisNota * (BYTE_BARIS.barisNota + MAKS.montirBaris * BYTE_BARIS.komisi) + MAKS.bayar * BYTE_BARIS.bayar) * 1.05);
 
@@ -75,7 +75,7 @@ const isi = (x) => obj(x) && obj(x.bengkel) && str(x.bengkel.nama, P.nama) && st
   && uang(x.jasa) && uang(x.suku) && uang(x.potongan) && uang(x.total) && x.jasa + x.suku - x.potongan === x.total && uang(x.dibayar) && tglKosong(x.serah) && pilih(x.bekas, BEKAS)
   && jumlahkan(x.baris, (r) => (r.j === 'jasa' ? nilaiJumlah(r.jml, r.harga) - r.potongan : 0)) === x.jasa && jumlahkan(x.baris, (r) => (r.j === 'suku' ? nilaiJumlah(r.jml, r.harga) - r.potongan : 0)) === x.suku
   && daftar(x.berikut, MAKS.berikut, (r) => obj(r) && str(r.nama, P.nama, 1) && tglKosong(r.tgl) && km(r.km))
-  && atau(x.perkiraan, (y) => obj(y) && uang(y.awal) && uang(y.tambahan) && daftar(y.beda, MAKS.barisServis * 2, (z) => obj(z) && str(z.nama, P.nama, 1) && uang(z.awal) && uang(z.kini) && str(z.ket, 80)));
+  && atau(x.perkiraan, (y) => obj(y) && uang(y.awal) && uang(y.tambahan) && daftar(y.beda, MAKS.barisServis * 2, (z) => obj(z) && str(z.nama, P.nama, 1) && uang(z.awal) && uang(z.kini) && str(z.ket, 110)));
 
 const BENTUK = {
   setelan: (r) => dasar(r) && r.id === 'setelan' && str(r.nama, P.nama) && str(r.alamat, P.alamat) && str(r.telepon, 30) && str(r.awalan, P.awalan) && bil(r.urut, 0, MAKS.nomor) && bool(r.montirTampil) && garansi(r),
@@ -88,7 +88,7 @@ const BENTUK = {
     && str(r.keluhan, P.teks) && str(r.kondisi, P.teks) && str(r.catatan, P.teks) && tglKosong(r.janji) && daftar(r.baris, MAKS.barisServis, baris) && unik(r.baris, (x) => x.id) && atau(r.perkiraan, perkiraan) && uang(r.potongan)
     && r.potongan <= jumlahkan(r.baris, (x) => (x.jawab === 'tidak' ? 0 : nilaiJumlah(x.jml, x.harga) - x.potongan))
     && daftar(r.bayar, MAKS.bayarServis, bayar) && unik(r.bayar, (x) => x.id) && (r.keadaan === 'serah') === (r.serah !== '') && tglKosong(r.serah) && pilih(r.bekas, BEKAS) && daftar(r.berikut, MAKS.berikut, berikut) && unik(r.berikut, (x) => x.id)
-    && atau(r.ulang, (x) => obj(x) && id(x.servis) && id(x.baris)) && bool(r.lama) && /^[0-9a-f]{16}$/.test(r.cap),
+    && atau(r.ulang, (x) => obj(x) && id(x.servis) && id(x.baris)) && bool(r.lama) && bool(r.ditanya) && (r.ditanya || r.baris.every((x) => x.setuju === null)) && /^[0-9a-f]{16}$/.test(r.cap),
   nota: (r) => dasar(r) && bil(r.nomor, 1, MAKS.nomor) && str(r.no, P.awalan + 7, 1) && id(r.servis) && id(r.kendaraan) && taut(r.pemilik) && tgl(r.tgl) && tglKosong(r.batal) && str(r.alasan, P.alasan) && (r.batal === '') === (r.alasan === '')
     && uang(r.jasa) && uang(r.suku) && uang(r.potongan) && uang(r.total) && r.jasa + r.suku - r.potongan === r.total && uang(r.beli) && uang(r.tanpaBeli) && bil(r.nTanpaBeli, 0, MAKS.barisServis) && bil(r.nBaris, 1, MAKS.barisServis)
     && daftar(r.komisi, MAKS.barisServis * MAKS.montirBaris, komisi),

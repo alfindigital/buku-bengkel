@@ -5,11 +5,11 @@ import { rupiah, tulisJumlah, tulisBulat, jumlahkan } from './angka.js';
 import { tulisHari, geser } from './tanggal.js';
 import { titik } from './teks.js';
 import { BEKAS, JENIS_KENDARAAN } from './skema.js';
-import { nilaiBaris, ikut, jawaban, totalBaris, totalKalauSetuju, belumDijawab, telusur, pakaiPerkiraan, dibayar } from './uang.js';
+import { nilaiBaris, ikut, jawaban, totalBaris, totalKalauSetuju, belumDijawab, telusur, pakaiPerkiraan, dibayar, dulunya } from './uang.js';
 
 const ambil = (r, kunci) => Object.fromEntries(kunci.map((k) => [k, r[k]]));
 export const untukPelanggan = (sv) => ({
-  ...ambil(sv, ['id', 'tgl', 'km', 'keadaan', 'serah', 'bekas', 'potongan', 'perkiraan']),
+  ...ambil(sv, ['id', 'tgl', 'km', 'keadaan', 'serah', 'bekas', 'potongan', 'perkiraan', 'ditanya']),
   baris: sv.baris.map((b) => ({ ...ambil(b, ['id', 'j', 'nama', 'jml', 'satuan', 'harga', 'potongan', 'gHari', 'gKm', 'jawab', 'setuju', 'alasan']), bawa: b.asal === 'bawa' })),
   bayar: sv.bayar.map((x) => ambil(x, ['jenis', 'nilai'])),
   berikut: sv.berikut.map((x) => ambil(x, ['nama', 'tgl', 'km'])),
@@ -39,10 +39,11 @@ export function isiNota(p, { no, tgl, bengkel, k, pemilik, namaMontir = new Map(
     bengkel: ambil(bengkel, ['nama', 'alamat', 'telepon']), no, tgl, tglServis: p.tgl, pelat: k.pelat, kendaraan: k.pelat ? sebutKendaraan(k) : `${k.sebutan}, ${sebutKendaraan(k)}`, km: p.km, pemilik,
     baris: baris.map((b) => ({ ...ambil(b, ['j', 'nama', 'jml', 'satuan', 'harga', 'potongan', 'bawa', 'gHari', 'gKm']), montir: namaMontir.get(b.id) || [] })),
     jasa: t.jasa, suku: t.suku, potongan: p.potongan, total: t.total, dibayar: dibayar(p), serah: p.serah, bekas: p.bekas, berikut: p.berikut.map((r) => ({ ...r })),
-    perkiraan: x && { awal: x.awal, tambahan: x.tambahan, beda: x.beda.filter((y) => y.awal !== y.kini) },
+    perkiraan: x && { awal: x.awal, tambahan: x.tambahan, beda: x.beda.filter((y) => y.awal !== y.kini || y.kini > 0) },
   };
 }
-const bayarBaris = (total, masuk) => [['Sudah dibayar', rupiah(masuk)], masuk > total ? ['Dikembalikan ke pelanggan', rupiah(masuk - total)] : ['Sisa', rupiah(total - masuk)]];
+// Nota tidak pernah menyatakan uangnya sudah dikembalikan: yang diketahui hanya masih ada kelebihannya atau tidak.
+const bayarBaris = (total, masuk) => [['Sudah dibayar', rupiah(masuk)], masuk > total ? ['Belum dikembalikan ke pelanggan', rupiah(masuk - total)] : ['Sisa', rupiah(total - masuk)]];
 // kini: { dibayar, serah } keadaan sekarang. Kalau sudah lain dari saat terbit, disebut terpisah; isi notanya sendiri tidak berubah.
 export function susunNota(x, { batal = '', kini = null, hari = '', contoh = false } = {}) {
   const grup = (j, judul) => { const l = x.baris.filter((b) => b.j === j); return l.length ? [{ j: 'h2', t: judul }, { j: 'baris', l: l.map((b) => ({ nama: b.nama, nilai: b.bawa ? 'dibawa pelanggan' : rupiah(nilaiBaris(b)), ket: [...(b.bawa ? [`${tulisJumlah(b.jml)} ${b.satuan}`.trim()] : hitungan(b)), kalimatGaransi(b, x.serah, x.km), b.montir.length ? `Dikerjakan ${b.montir.join(', ')}` : ''].filter(Boolean) })) }] : []; };
@@ -78,7 +79,7 @@ export function teksTanya(p, { k, pemilik, bengkel }) {
   const setuju = jumlahkan(p.baris.filter((b) => jawaban(b) === 'setuju'), nilaiBaris);
   return [
     panggil(pemilik, bengkel.nama), `Untuk ${k.pelat || k.sebutan} (${sebutKendaraan(k)}), mohon jawabannya:`, '',
-    ...l.map((b, i) => `${i + 1}. ${b.nama}: ${rupiah(nilaiBaris(b))}${b.j === 'suku' && b.jml !== 1000 ? ` (${tulisJumlah(b.jml)}${b.satuan ? ` ${b.satuan}` : ''})` : ''}${b.setuju ? `, sebelumnya disetujui ${rupiah(b.setuju.nilai)}` : ''}${b.alasan ? `\n   Alasannya: ${titik(b.alasan)}` : ''}`), '',
+    ...l.map((b, i) => `${i + 1}. ${b.nama}: ${rupiah(nilaiBaris(b))}${b.j === 'suku' && b.jml !== 1000 ? ` (${tulisJumlah(b.jml)}${b.satuan ? ` ${b.satuan}` : ''})` : ''}${b.setuju ? `, ${dulunya(b)}` : ''}${b.alasan ? `\n   Alasannya: ${titik(b.alasan)}` : ''}`), '',
     ...(setuju ? [`Yang sudah disetujui: ${rupiah(setuju)}.`] : []), `Total kalau semuanya disetujui: ${rupiah(totalKalauSetuju(p))}.`, 'Mohon dibalas "setuju" atau "tidak dulu" untuk tiap nomor. Terima kasih.',
   ].join('\n');
 }

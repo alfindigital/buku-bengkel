@@ -25,7 +25,7 @@ Ketik sebagian pelat di halaman pertama. Kalau sudah pernah datang, riwayatnya l
 | Hal | Aturan |
 |---|---|
 | Uang | Rupiah bulat. Nilai suku cadang dibulatkan setengah ke atas |
-| Persetujuan | Nilai baris naik melebihi yang disetujui: pelanggan perlu ditanya lagi. Turun atau sama: tetap setuju |
+| Persetujuan | Pekerjaan atau barangnya diganti, atau nilainya naik melebihi yang disetujui: pelanggan perlu ditanya lagi. Turun atau sama: tetap setuju. Servis tanpa perkiraan dan tanpa pertanyaan tidak menagih persetujuan |
 | Tidak dulu | Tidak masuk nota, menjadi saran di servis berikutnya sampai dikerjakan atau ditutup |
 | Potongan baris | Mengurangi dasar komisi montir |
 | Potongan nota | Ditanggung bengkel, tidak mengurangi komisi |
@@ -34,6 +34,7 @@ Ketik sebagian pelat di halaman pertama. Kalau sudah pernah datang, riwayatnya l
 | Bulan | 31 Jan ditambah 1 bulan menjadi akhir Februari |
 | Stok | Diputar menurut waktu dimasukkan, bukan tanggal servis. Boleh minus sampai rak dihitung |
 | Salah nota | Dibatalkan dengan alasan, nomornya tidak dipakai lagi. Suku cadang tidak otomatis kembali ke rak |
+| Tanggal mundur | Nota dan pembayaran boleh bertanggal hari yang sudah lewat, dan laporan hari itu ikut berubah |
 | Salah catat uang | Hari yang sama dihapus. Sesudahnya dibuat catatan pembetulan, supaya laporan hari lama tetap |
 
 Harga beli, untung, komisi, stok, dan catatan sendiri tidak pernah ikut ke nota, pertanyaan, pengingat, atau kartu riwayat. Nama montir hanya ikut kalau dinyalakan di pengaturan.

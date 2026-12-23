@@ -17,15 +17,25 @@ export function isiPesan(el, err) {
 }
 
 // rec: { id, v } catatan yang diubah (null = baru; tanpa id = catatan baru yang bergantung pada angka yang sedang tampil).
+// tglKini: nama isian tanggal (id-nya "tgl") yang ikut berganti lewat tengah malam selama pemakai belum mengubahnya sendiri.
 // label: teks tombol simpan, atau fungsi dari isiannya. lanjut: isian lama masih masuk akal sesudah datanya berubah, jadi boleh dipakai lagi. pulang(hasil): alamat sesudah simpan. asal: alamat kalau batal.
-export function halamanIsian({ kunci, judul, rec, awal, bangun, simpan, pulang, asal, label = 'Simpan', kabar = 'Tersimpan.', atas = null, batalLabel = 'Batal', lanjut = false }) {
+export function halamanIsian({ kunci, judul, rec, awal, bangun, simpan, pulang, asal, label = 'Simpan', kabar = 'Tersimpan.', atas = null, batalLabel = 'Batal', lanjut = false, tglKini = '' }) {
   const nama = `form:${kunci}`;
-  const baru = () => { const nilai = awal(); return { ...nilai, id: rec?.id || idBaru(), v: rec ? rec.v : null, mula: JSON.stringify(nilai) }; };
+  const baru = () => { const nilai = awal(); return { ...nilai, id: rec?.id || idBaru(), v: rec ? rec.v : null, mula: JSON.stringify(nilai), hari: app.repo.hariIni(), pilihTgl: false }; };
   let d = draf(nama, baru);
-  const tersentuh = () => { const { id, v, mula, ...nilai } = d; return JSON.stringify(nilai) !== mula; };
+  const tersentuh = () => { const { id, v, mula, hari, pilihTgl, ...nilai } = d; return JSON.stringify(nilai) !== mula; };
   // isian yang belum disentuh selalu mengambil data terbaru
   const dikembalikan = tersentuh();
   if (!dikembalikan) { buangDraf(nama); d = draf(nama, baru); }
+  const ikutHari = () => {
+    const D = app.repo.hariIni();
+    if (!tglKini || d.hari === D) return false;
+    const ubah = !d.pilihTgl && d[tglKini] === d.hari;
+    if (ubah) d[tglKini] = D;
+    d.hari = D;
+    return ubah;
+  };
+  ikutHari();
   simpanIsian();
   const basi = rec && d.v !== rec.v;
   const wadah = h('div', {});
@@ -55,8 +65,10 @@ export function halamanIsian({ kunci, judul, rec, awal, bangun, simpan, pulang, 
     try {
       const tgl = [...form.querySelectorAll('input[type=date]')].find((x) => x.validity.badInput);
       if (tgl) { tgl.focus(); throw new Error(`${tgl.labels?.[0]?.textContent || 'Tanggal'} belum lengkap.`); }
+      if (ikutHari()) gambar();
       let hasil;
-      try { hasil = await simpan({ ...d, v: d.v ?? undefined }); } catch (err) {
+      const { mula, hari, pilihTgl, ...isi } = d;
+      try { hasil = await simpan({ ...isi, v: d.v ?? undefined }); } catch (err) {
         // tab digandakan: formulir ini diberi tanda baru, jadi Simpan berikutnya jadi catatan sendiri
         if (err.kembar) { d.id = idBaru(); simpanIsian(); }
         throw sebab(err);
@@ -77,6 +89,7 @@ export function halamanIsian({ kunci, judul, rec, awal, bangun, simpan, pulang, 
   };
   const form = h('form', { novalidate: true, class: 'isian', onsubmit: (e) => { e.preventDefault(); kirim(); },
     // tolakan lama hilang begitu isiannya diubah, kecuali yang memuat jalan keluar
+    onchange: (e) => { if (e.target.id === 'tgl' && e.target.type === 'date') { d.pilihTgl = true; simpanIsian(); } },
     oninput: () => { if (!pesan.querySelector('.btn')) pesan.hidden = true; } },
     basi ? h('div', { class: 'problem' }, h('p', {}, 'Data ini berubah sejak kamu mulai mengisi (mungkin di tab lain). Isianmu masih ada, tetapi tidak akan menimpa.'),
       actions(lanjut ? button('Pakai isianku dengan data terbaru', () => { d.v = rec.v; simpanIsian(); return hooks.render(); }, 'btn--small', { id: 'pakai-isian' }) : null, button('Buang isianku, ambil data terbaru', buang, 'btn--small', { id: 'ambil-baru' })))
