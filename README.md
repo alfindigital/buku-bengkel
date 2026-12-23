@@ -25,7 +25,7 @@ Ketik sebagian pelat di halaman pertama. Kalau sudah pernah datang, riwayatnya l
 | Hal | Aturan |
 |---|---|
 | Uang | Rupiah bulat. Nilai suku cadang dibulatkan setengah ke atas |
-| Persetujuan | Pekerjaan atau barangnya diganti, atau nilainya naik melebihi yang disetujui: pelanggan perlu ditanya lagi. Turun atau sama: tetap setuju. Servis tanpa perkiraan dan tanpa pertanyaan tidak menagih persetujuan |
+| Persetujuan | Pekerjaan atau barangnya diganti, atau nilainya naik melebihi yang disetujui: pelanggan perlu ditanya lagi. Turun atau sama: tetap setuju. Servis tanpa perkiraan awal dan tanpa pertanyaan atau jawaban yang dicatat tidak menagih persetujuan |
 | Tidak dulu | Tidak masuk nota, menjadi saran di servis berikutnya sampai dikerjakan atau ditutup |
 | Potongan baris | Mengurangi dasar komisi montir |
 | Potongan nota | Ditanggung bengkel, tidak mengurangi komisi |

@@ -133,3 +133,14 @@ test('ganti pemilik: nota pengganti tetap atas nama yang ditagih, dan sebutan ke
   await w.repo.gantiPemilik({ ...isian, sebutan: 'Vario hitam' });
   assert.doesNotMatch(await teksNota(w, await w.terbit(lain)), /Budi/);
 });
+
+test('pemilik baru diisi belakangan: nota pengganti memuat namanya, nota lama tetap beku', async () => {
+  const w = dunia();
+  const { servis, nota } = await w.cepat({ baris: [jasa('x', 1000)], serah: 'ya' });
+  const k = await w.kendaraan('B 1234 ABC');
+  await w.gantiPemilik(k.id, 'Ibu Ani', '081211112222');
+  await w.batalNota(nota);
+  const baru = await w.terbit(servis);
+  assert.deepEqual([(await w.repo.isiNota(nota)).pemilik, (await w.repo.isiNota(baru)).pemilik], ['', 'Ibu Ani']);
+  assert.equal((await w.get('pemilik', (await w.get('nota', baru)).pemilik)).wa, '6281211112222');
+});

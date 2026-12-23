@@ -114,7 +114,7 @@ function kotakUang(s, sv, nota) {
   const t = totalServis(sv), u = uangServis(sv);
   if (sv.lama) return [daftarBaris([['Total', rupiah(t.total)]]), hint('Dicatat sebagai riwayat tanpa nota. Pembayarannya tidak dicatat dan tidak masuk laporan.')];
   // uang muka diterima sebelum isinya dicatat: belum ada yang bisa dihitung sisa atau kembaliannya
-  const muka = sv.keadaan !== 'batal' && !sv.baris.length && u.dibayar > 0;
+  const muka = sv.keadaan !== 'batal' && sv.keadaan !== 'serah' && !sv.baris.length && u.dibayar > 0;
   const dibetulkan = new Set(sv.bayar.map((x) => x.untuk));
   const betulkan = (x) => konfirmasi('Betulkan catatan ini?', `${JENIS_BAYAR[x.jenis]} ${rupiah(x.nilai)}, ${tulisHari(x.tgl)}. Kalau dicatat hari ini, catatannya dihapus. Kalau sudah lewat hari, dibuat catatan pembetulan bertanggal hari ini, supaya laporan hari lama tetap.`, 'Salah catat', () => hapusBerurung(() => app.repo.betulkanBayar(sv.id, x.id), 'Catatan pembayaran dihapus.'), 'Pembayaran dibetulkan.');
   return [

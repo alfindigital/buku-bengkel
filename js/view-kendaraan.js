@@ -33,14 +33,14 @@ export function viewSatuKendaraan(s, id) {
         section('Garansi yang masih berjalan', g.length ? h('ul', { class: 'daftar' }, g.map(({ sv, b, g: x }) => h('li', { class: 'baris-aksi' }, h('div', {}, h('b', {}, b.nama), h('small', {}, `${x.syarat}: ${x.teks}. Servis ${tulisHari(sv.tgl)}.`)), link('Keluhan sama', `#/baru/u/${sv.id}/${b.id}`, 'btn--small', { 'aria-label': `Kembali karena keluhan yang sama: ${b.nama}` })))) : h('p', {}, 'Tidak ada menurut catatan.')),
         section('Servis berikutnya', ingat.length ? h('ul', {}, ingat.map(({ r }) => h('li', {}, kalimatIngat(r), r.ingat ? ` (diingatkan ${tulisHari(r.ingat)})` : ''))) : h('p', {}, 'Belum ada.')))),
     section('Data kendaraan dan pemilik', daftarBaris([['Jenis', JENIS_KENDARAAN[k.jenis]], ['Merek dan tipe', k.merek || 'belum diisi'], ['Tahun', k.tahun ? String(k.tahun) : 'belum diisi'], ...(k.sebutan ? [['Sebutan', k.sebutan]] : []), ['Pemilik', p ? p.nama : 'belum dicatat'], ...(p && !p.hapus ? [['WhatsApp', p.wa ? `+${p.wa}` : 'belum diisi']] : []),
-      ...(k.pemilikLama.length ? [['Pemilik sebelumnya', h('ul', { class: 'daftar' }, k.pemilikLama.map((x) => pemilikLama(s.pemilik.get(x.pemilik), x.tgl, p)))]] : []), ...(k.catatan ? [['Catatan sendiri', h('span', { class: 'baris-teks' }, k.catatan)]] : [])], 'rinci'),
+      ...(k.pemilikLama.length ? [['Pemilik sebelumnya', h('ul', { class: 'daftar' }, k.pemilikLama.map((x, i) => pemilikLama(s.pemilik.get(x.pemilik), x.tgl, p, i)))]] : []), ...(k.catatan ? [['Catatan sendiri', h('span', { class: 'baris-teks' }, k.catatan)]] : [])], 'rinci'),
     actions(link('Ubah data kendaraan', `${dasar}/ubah`, '', { id: 'ke-ubah' }), link(k.pelat ? 'Ganti pelat' : 'Isi pelat', `${dasar}/pelat`, '', { id: 'ke-pelat' }), p && !p.hapus ? link('Ubah data pemilik', `${dasar}/data-pemilik`, '', { id: 'ke-data-pemilik' }) : null, link(p ? 'Ganti pemilik' : 'Isi pemilik', `${dasar}/pemilik`, '', { id: 'ke-pemilik' }),
       l.length ? null : button('Hapus kendaraan', () => konfirmasi(`Hapus ${namaKendaraan(k)}?`, 'Kendaraan ini belum punya riwayat servis.', 'Hapus', () => hapusBerurung(() => app.repo.hapusKendaraan(id, k.v), `${namaKendaraan(k)} dihapus.`, '#/kendaraan')), 'btn--bahaya', { id: 'hapus-kendaraan' }))),
   ];
 }
 // Pemilik lama yang sekarang memiliki kendaraan ini lagi dihapus lewat "Ubah data pemilik".
-const pemilikLama = (o, sampai, kini) => h('li', {}, `${o?.nama || 'tidak ada'} (sampai ${tulisHari(sampai)})`, !o || o.hapus || o === kini ? null
-  : [' ', button('Hapus nama dan nomornya', () => tanyaHapus(o), 'btn--small', { id: `hapus-lama-${o.id}`, 'aria-label': `Hapus nama dan nomor ${o.nama}` })]);
+const pemilikLama = (o, sampai, kini, i) => h('li', {}, `${o?.nama || 'tidak ada'} (sampai ${tulisHari(sampai)})`, !o || o.hapus || o === kini ? null
+  : [' ', button('Hapus nama dan nomornya', () => tanyaHapus(o), 'btn--small', { id: `hapus-lama-${i}`, 'aria-label': `Hapus nama dan nomor ${o.nama}` })]);
 const tanyaHapus = (p, lalu = () => {}) => konfirmasi(`Hapus data ${p.nama}?`, 'Nama dan nomornya hilang dari semua kendaraan dan nota. Riwayat servis dan angka uangnya tetap. Tidak bisa diurungkan.', 'Hapus data', async () => { await app.repo.hapusPemilik(p.id, p.v); lalu(); }, 'Nama dan nomornya sudah dihapus.');
 const isianWa = (d) => berdampingan(isian('Nama pemilik', 'nama', d, 'nama', { maxlength: P.orang }), isian('Nomor WhatsApp (opsional)', 'wa', d, 'wa', { type: 'tel', maxlength: '24' }));
 export function viewUbahKendaraan(s, id, sub) {

@@ -557,7 +557,8 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       const sebutan = k.pelat || f.sebutan === undefined ? k.sebutan : isiTeks(f.sebutan, P.sebutan, 'Nama sebutan', true);
       await w.put('kendaraan', naik(k, { sebutan, pemilik: baru, pemilikLama: k.pemilik ? [...k.pemilikLama, { pemilik: k.pemilik, tgl: hariIni() }] : k.pemilikLama }));
       // servis yang belum pernah bernota mengikuti pemilik baru. Yang pernah bernota tetap atas nama lama, juga kalau notanya dibatalkan untuk diganti
-      for (const sv of servisKendaraan(s, k.id)) if (!indeks(s).nota.has(sv.id) && !['serah', 'batal'].includes(sv.keadaan)) await w.put('servis', naik(sv, { pemilik: baru }));
+      // pemilik yang baru sekarang diisi melengkapi semua servis yang belum bernama; isi nota lama tetap beku
+      for (const sv of servisKendaraan(s, k.id)) if (k.pemilik ? !indeks(s).nota.has(sv.id) && !['serah', 'batal'].includes(sv.keadaan) : !sv.pemilik) await w.put('servis', naik(sv, { pemilik: baru }));
       return { hasil: k.id };
     }),
     simpanPemilik: (f) => tulis((w, s) => simpan(w, s, 'pemilik', f, (lama) => {
