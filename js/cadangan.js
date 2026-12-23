@@ -92,7 +92,7 @@ export async function bacaCadangan(blob) {
     try { pasang = JSON.parse(b.replace(/,$/, '')); } catch { p.cacat(); continue; }
     p.masuk(pasang);
   }
-  if (lain) return bacaUtuh(blob);
+  if (lain || jumlah === null) return bacaUtuh(blob);
   if (!tutup || n !== jumlah) tolak(TERPOTONG);
   return p.selesai();
 }

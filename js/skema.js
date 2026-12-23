@@ -18,8 +18,9 @@ export const MAKS = {
 };
 export const PANJANG = { nama: 60, orang: 60, wa: 15, pelat: 15, sebutan: 40, merek: 60, alamat: 120, awalan: 10, satuan: 12, alasan: 120, ket: 60, teks: 300, id: 60 };
 // Batas berkas pulihkan diturunkan dari catatan terbesar tiap jenis, dalam byte. Diukur di tests/penuh.test.js.
-export const BYTE_TERBESAR = { setelan: 1200, pemilik: 420, kendaraan: 6000, montir: 360, suku: 560, servis: 6700, nota: 1100, gerak: 620, upah: 480, isiNota: 6200 };
-export const BYTE_BARIS = { baris: 1500, barisNota: 720, komisi: 200, bayar: 260 };
+export const BYTE_TERBESAR = { setelan: 1200, pemilik: 450, kendaraan: 6000, montir: 420, suku: 560, servis: 7200, nota: 1150, gerak: 620, upah: 520, isiNota: 3700 };
+// baris: termasuk barisnya di perkiraan awal. barisNota: termasuk nama montir dan dua beda dari perkiraan.
+export const BYTE_BARIS = { baris: 2100, barisNota: 2400, komisi: 205, bayar: 260 };
 export const MAKS_BERKAS = Math.ceil((STORES.reduce((a, s) => a + BATAS[s] * BYTE_TERBESAR[s], 0) + BATAS.nota * BYTE_TERBESAR.isiNota
   + MAKS.baris * BYTE_BARIS.baris + MAKS.barisNota * (BYTE_BARIS.barisNota + MAKS.montirBaris * BYTE_BARIS.komisi) + MAKS.bayar * BYTE_BARIS.bayar) * 1.05);
 
