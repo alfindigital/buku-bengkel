@@ -41,7 +41,7 @@ export function halamanIsian({ kunci, judul, rec, awal, bangun, simpan, pulang, 
     for (const [id, buka] of terbuka) { const x = wadah.querySelector(`#${CSS.escape(id)}`); if (x) x.open = buka || x.open; }
     tombol.textContent = typeof label === 'function' ? label(d) : label;
     simpanIsian();
-    const el = f && document.getElementById(f);
+    const el = f ? document.getElementById(f) : null;
     el?.focus({ preventScroll: !fokus });
     if (kursor !== null) el?.setSelectionRange?.(kursor, kursor);
   };

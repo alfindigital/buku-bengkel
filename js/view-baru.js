@@ -48,7 +48,7 @@ export function viewBaru(s, asal = '', a = '', b = '') {
         h('section', { class: 'block' }, h('h2', {}, lama ? 'Jumlah' : 'Uang'), h('p', { class: 'baris-total' }, h('span', {}, 'Total '), total),
           uang('Potongan nota (Rp)', 'potongan-nota', d, 'potonganNota', 'Ditanggung bengkel, tidak mengurangi komisi montir.'),
           lama ? hint('Catatan lama tidak memuat pembayaran dan tidak masuk laporan.') : [
-            berdampingan(uang(cepat ? 'Uang diterima (Rp)' : 'Uang muka (Rp)', 'bayar', d, 'bayar', cepat ? 'Kosong = belum dibayar. Uang kembalian tidak perlu ditulis.' : null), pilihan('Cara bayar', 'cara-bayar', d, 'caraBayar', [['', '(pilih kalau ada uang)'], ...Object.entries(CARA)])),
+            berdampingan(uang(cepat ? 'Uang diterima (Rp)' : 'Uang muka (Rp)', 'bayar', d, 'bayar', cepat ? 'Kosong = belum dibayar. Uang kembalian tidak perlu ditulis.' : null), pilihan('Cara bayar', 'cara-bayar', d, 'caraBayar', [['', '(belum dipilih)'], ...Object.entries(CARA)])),
             cepat ? lunas : null, hint('Aplikasi tidak mengecek QRIS atau transfer. Pastikan sendiri uangnya masuk.')]),
         cepat ? h('section', { class: 'block' }, h('h2', {}, 'Penyerahan'), radio('serah', 'Kendaraannya', d, 'serah', [['ya', 'Langsung dibawa pulang'], ['', 'Masih di bengkel']]), pilihan('Suku cadang lama', 'bekas', d, 'bekas', Object.entries(BEKAS))) : null,
         d.cara === 'titip' ? null : h('details', { id: 'd-ingat', open: d.berikut.length > 0 }, h('summary', {}, 'Servis berikutnya (opsional)'), daftarBerikut(s, d, gambar)),

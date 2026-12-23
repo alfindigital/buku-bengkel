@@ -146,7 +146,7 @@ export function viewServis(s, id) {
   const boleh = !semua.length && !sv.bayar.length;
   return [
     kembali(namaKendaraan(k), `#/kendaraan/${k.id}`),
-    h('header', { class: 'kepala-pelat' }, h('h1', {}, h('span', { class: 'tersembunyi' }, 'Servis '), pelat(k, 'pelat--besar')), h('div', {}, h('p', { class: 'lead' }, [rincianKendaraan(k), p?.nama].filter(Boolean).join(', ') || 'Merek dan pemilik belum diisi'), h('p', {}, tandaKeadaan(sv.keadaan), ` ${tulisHari(sv.tgl)}, ${tulisKm(sv.km)}`))),
+    h('header', { class: 'kepala-pelat' }, h('h1', {}, h('span', { class: 'tersembunyi' }, 'Servis '), pelat(k, 'pelat--besar')), h('div', {}, h('p', { class: 'lead' }, [rincianKendaraan(k), p?.nama].filter(Boolean).join(', ') || 'Merek dan pemilik belum diisi'), h('p', {}, tandaKeadaan(sv.keadaan), ' ', h('span', { class: 'utuh' }, `${tulisHari(sv.tgl)}, ${tulisKm(sv.km)}`)))),
     alasan.length ? perhatian(alasan.map((x) => `${x.teks}.`).join(' ')) : null,
     actions(langkah(sv, nota), link('Ganti keadaan', `${dasar}/keadaan`, '', { id: 'ke-keadaan' })),
     sv.ulang ? section('Servis ulang', kotakUlang(s, sv.ulang, D)) : null,
@@ -170,7 +170,7 @@ function kotakTanya(sv, pakai, dasar) {
   if (!sv.baris.some(ikut)) return null;
   const adaJawab = sv.baris.some((b) => b.setuju);
   return h('div', { class: 'note' }, h('p', {}, pakai ? (sv.perkiraan ? `Perkiraan awal dicatat ${tulisHari(sv.perkiraan.tgl)}. Tambahan sesudahnya ditandai belum ditanya sampai pelanggan menjawab.` : 'Jawaban pelanggan dicatat per baris.') : 'Perlu persetujuan pelanggan dulu? Jadikan isi ini perkiraan awal, lalu kirim pertanyaannya.'),
-    actions(adaJawab ? null : button(sv.perkiraan ? 'Perbarui perkiraan awal' : 'Jadikan perkiraan awal', () => aksi(() => app.repo.buatPerkiraan(sv.id), 'Perkiraan awal dicatat.'), 'btn--small', { id: 'buat-perkiraan' }), link('Tanya pelanggan', `${dasar}/tanya`, 'btn--small', { id: 'tanya' })));
+    actions(adaJawab ? null : button(sv.perkiraan ? 'Perbarui perkiraan awal' : 'Jadikan perkiraan awal', () => aksi(() => app.repo.buatPerkiraan(sv.id), 'Perkiraan awal dicatat.'), 'btn--small', { id: 'buat-perkiraan' }), pakai ? null : link('Tanya pelanggan', `${dasar}/tanya`, 'btn--small', { id: 'tanya' })));
 }
 
 // ---------- isian satu servis ----------

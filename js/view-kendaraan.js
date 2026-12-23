@@ -73,6 +73,6 @@ export function viewKartu(s, id) {
   if (!l.length) return [kembali(namaKendaraan(k), `#/kendaraan/${id}`), judul('Kartu riwayat'), h('p', {}, 'Belum ada servis yang selesai, jadi kartunya masih kosong.')];
   const dok = susunKartu(k, l, { harga: d.harga, tgl: app.repo.hariIni(), bengkel: setelan(s), contoh: app.contoh });
   return [kembali(namaKendaraan(k), `#/kendaraan/${id}`), judul('Kartu riwayat'), hint('Untuk pemilik, misalnya saat kendaraannya dijual. Tidak memuat nama atau nomor pemilik mana pun.'),
-    centang('harga', 'Ikutkan harga', d, 'harga', () => { simpanIsian(); hooks.render(); }), actions(button('Cetak A4', () => cetak('a4'), 'btn--primary', { id: 'cetak-a4' })),
+    centang('harga', 'Ikutkan harga', d, 'harga', () => { simpanIsian(); hooks.render(); }), actions(button('Cetak A4', () => cetak('a4'), '', { id: 'cetak-a4' })),
     dokDom(dok), kirimTeks(kePolos(dok), { p: s.pemilik.get(k.pemilik), namaTeks: 'Kartu riwayat' })];
 }

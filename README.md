@@ -61,7 +61,7 @@ Aplikasi memberi tahu mulai 90 persen.
 - Aplikasi tidak tahu KM kendaraan sekarang, dan tidak mengecek QRIS atau transfer.
 - Pengingat tidak dikirim otomatis. Kamu yang membuka daftarnya dan mengirim satu per satu.
 - Laporan belum menghitung sewa, listrik, dan gaji. Untuk absen dan gaji ada [Gaji dan Shift](https://gaji-shift.pages.dev).
-- Cetak 58 mm memakai dialog cetak browser. Printer Bluetooth langsung belum didukung.
+- Cetak 58 mm memakai dialog cetak browser: pilih kertas 58 mm di situ. Printer Bluetooth langsung belum didukung.
 - Data tidak disamakan antar perangkat.
 
 ## Menjalankan sendiri
